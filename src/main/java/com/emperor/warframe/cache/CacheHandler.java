@@ -7,11 +7,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.stereotype.Component;
 
-import com.emperor.warframe.dto.AcrithisRotationDto;
-
 @Component
-public class AcrithisCacheHandler {
-    private final AtomicReference<AcrithisRotationDto> cachedOffering = new AtomicReference<>();
+public class CacheHandler<T> {
+    private final AtomicReference<T> cachedOffering = new AtomicReference<>();
     private final AtomicReference<String> cachedWeekKey = new AtomicReference<>();
 
     public String getCurrentWeekKey() {
@@ -25,11 +23,11 @@ public class AcrithisCacheHandler {
         return cachedOffering.get() != null && currentWeekKey.equals(cachedWeekKey.get());
     }
 
-    public AcrithisRotationDto getCachedData() {
+    public T getCachedData() {
         return cachedOffering.get();
     }
 
-    public void updateCache(AcrithisRotationDto newData, String weekKey) {
+    public void updateCache(T newData, String weekKey) {
         cachedOffering.set(newData);
         cachedWeekKey.set(weekKey);
     }

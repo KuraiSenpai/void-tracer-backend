@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import com.emperor.warframe.cache.AcrithisCacheHandler;
+import com.emperor.warframe.cache.CacheHandler;
 import com.emperor.warframe.dto.AcrithisRotationDto;
 import com.emperor.warframe.dto.mapper.AcrithisMapper;
 import com.emperor.warframe.exception.AcrithisFetchException;
@@ -18,28 +18,28 @@ public class WikiServiceImpl implements WikiService {
 
     private final RestTemplate restTemplate;
     private final AcrithisMapper acrithisMapper;
-    private final AcrithisCacheHandler cacheHandler;
+    private final CacheHandler<AcrithisRotationDto> acrithisCacheHandler;
 
-    WikiServiceImpl(RestTemplate restTemplate, AcrithisMapper acrithisMapper, AcrithisCacheHandler cacheHandler) {
+    WikiServiceImpl(RestTemplate restTemplate, AcrithisMapper acrithisMapper, CacheHandler<AcrithisRotationDto> cacheHandler) {
         this.restTemplate = restTemplate;
         this.acrithisMapper = acrithisMapper;
-        this.cacheHandler = cacheHandler;
+        this.acrithisCacheHandler = cacheHandler;
     }
 
     @Override
     public AcrithisRotationDto getWeeklyAcrithisOfferings() throws AcrithisFetchException {
-        String currentWeekKey = cacheHandler.getCurrentWeekKey();
+        String currentWeekKey = acrithisCacheHandler.getCurrentWeekKey();
 
-        if (cacheHandler.isCacheValid(currentWeekKey)) {
-            return cacheHandler.getCachedData();
+        if (acrithisCacheHandler.isCacheValid(currentWeekKey)) {
+            return acrithisCacheHandler.getCachedData();
         }
 
         return fetchAndCacheFreshOfferings(currentWeekKey);
     }
 
     private synchronized AcrithisRotationDto fetchAndCacheFreshOfferings(String currentWeekKey) {
-        if (cacheHandler.isCacheValid(currentWeekKey)) {
-            return cacheHandler.getCachedData();
+        if (acrithisCacheHandler.isCacheValid(currentWeekKey)) {
+            return acrithisCacheHandler.getCachedData();
         }
 
         try {
@@ -54,13 +54,13 @@ public class WikiServiceImpl implements WikiService {
             String rawJson = restTemplate.getForObject(targetUrl, String.class);
             AcrithisRotationDto freshData = acrithisMapper.mapToDto(rawJson);
 
-            cacheHandler.updateCache(freshData, currentWeekKey);
+            acrithisCacheHandler.updateCache(freshData, currentWeekKey);
 
             return freshData;
         } catch (Exception e) {
             // Fallback to stale cache if the wiki is down on a new week
-            if (cacheHandler.getCachedData() != null) {
-                return cacheHandler.getCachedData();
+            if (acrithisCacheHandler.getCachedData() != null) {
+                return acrithisCacheHandler.getCachedData();
             }
             throw new AcrithisFetchException("Error retrieving Acrithis current wares from MediaWiki API", e);
         }
